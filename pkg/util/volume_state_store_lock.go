@@ -20,13 +20,12 @@ package util
 import (
 	"context"
 	"sync"
-	"sync/atomic"
 )
 
 // VolumeStateStore provides a thread-safe map for storing volume states.
 type VolumeStateStore struct {
-	store sync.Map // Concurrent-safe map
-	size  int32
+	mu    sync.RWMutex
+	store map[string]*VolumeState
 }
 
 type VolumeState struct {
@@ -48,44 +47,53 @@ type GCSFuseKernelParamsMonitor struct {
 
 // NewVolumeStateStore initializes the volume state store.
 func NewVolumeStateStore() *VolumeStateStore {
-	return &VolumeStateStore{}
+	return &VolumeStateStore{store: make(map[string]*VolumeState)}
 }
 
-// NewVolumeStateStore initializes the volume state store.
+// Size returns the number of volume states currently stored.
 func (vss *VolumeStateStore) Size() int32 {
-	return vss.size
+	vss.mu.RLock()
+	defer vss.mu.RUnlock()
+	return int32(len(vss.store))
 }
 
 // Store adds or updates a volume state.
 func (vss *VolumeStateStore) Store(volumeID string, state *VolumeState) {
-	vss.store.Store(volumeID, state)
-	atomic.AddInt32(&vss.size, 1)
+	vss.mu.Lock()
+	defer vss.mu.Unlock()
+	if vss.store == nil {
+		vss.store = make(map[string]*VolumeState)
+	}
+	vss.store[volumeID] = state
 }
 
 // Load retrieves the state of a volume.
 func (vss *VolumeStateStore) Load(volumeID string) (*VolumeState, bool) {
-	if value, ok := vss.store.Load(volumeID); ok {
-		if v, ok := value.(*VolumeState); ok {
-			return v, true
-		}
-	}
-
-	return nil, false
+	vss.mu.RLock()
+	defer vss.mu.RUnlock()
+	v, ok := vss.store[volumeID]
+	return v, ok
 }
 
 // LoadOrStore returns the existing value for the key if present.
 // Otherwise, it stores and returns the given value.
 // The loaded result is true if the value was loaded, false if stored.
 func (vss *VolumeStateStore) LoadOrStore(volumeID string, state *VolumeState) (*VolumeState, bool) {
-	actual, loaded := vss.store.LoadOrStore(volumeID, state)
-	if !loaded {
-		atomic.AddInt32(&vss.size, 1)
+	vss.mu.Lock()
+	defer vss.mu.Unlock()
+	if vss.store == nil {
+		vss.store = make(map[string]*VolumeState)
 	}
-	return actual.(*VolumeState), loaded
+	if actual, ok := vss.store[volumeID]; ok {
+		return actual, true
+	}
+	vss.store[volumeID] = state
+	return state, false
 }
 
 // Delete removes a volume from the store.
 func (vss *VolumeStateStore) Delete(volumeID string) {
-	vss.store.Delete(volumeID)
-	atomic.AddInt32(&vss.size, -1)
+	vss.mu.Lock()
+	defer vss.mu.Unlock()
+	delete(vss.store, volumeID)
 }

@@ -381,6 +381,7 @@ unit-test:
 	if [ -n "$$PKGS" ]; then \
 		go test -v -mod=vendor -timeout 30s -cover $$PKGS; \
 	fi
+	go test -v -mod=vendor -race -timeout 30s -count=1 ./pkg/util
 	cd test && go test -mod=readonly -v -timeout 30s -cover ./e2e/utils/
 
 sanity-test:

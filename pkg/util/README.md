@@ -38,7 +38,7 @@ Shared low-level utilities (`package util`) providing `SCM_RIGHTS` Unix-socket F
 - `PrepareEmptyDir` rejects symlinks at `.volumes` or `<volumeName>` even when `createEmptyDir == false` (`util.go`).
 - `ValidateBucketName` accepts `"_"` sentinel or 3 to 222 chars matching `validBucketNameRegex` (max 63 chars if no dots, or 1 to 63 chars per label). `ParseBool` accepts only exact `"True"`, `"true"`, `"False"`, `"false"`. `ParseEndpoint` accepts only `"unix"` and `"tcp"` (fatal otherwise) (`util.go`).
 - `prepareMountOptions` allows only `rw`/`ro` and `exec`/`noexec`/`atime`/`noatime`/`sync`/`async`/`dirsync` under `o=`, and validates `read_ahead_kb` and `node_fuse_max_request_limit_kb` (`util.go`).
-- `VolumeStateStore`: `Store` unconditionally increments `size` (even on overwrite), `Delete` unconditionally decrements `size` (even if absent), and `Size` reads without atomic load while writers use `atomic.AddInt32` (`volume_state_store_lock.go`).
+- `VolumeStateStore` guards its internal map with `sync.RWMutex`, lazily initializes zero-value instances on write, counts `nil` `*VolumeState` values and `""` keys as present entries matching Go map semantics, leaves `Size()` unchanged on overwrite or missing-key `Delete`, and keeps `Size() >= 0` across concurrent calls (`volume_state_store_lock.go`).
 
 ## Side Effects
 - `SendMsg`/`RecvMsg` duplicate the socket FD via `conn.File()` and call `syscall.Sendmsg`/`Recvmsg` with `SCM_RIGHTS` (`fdchannel.go`).
@@ -48,4 +48,5 @@ Shared low-level utilities (`package util`) providing `SCM_RIGHTS` Unix-socket F
 
 ## Verification
 - Run: `go test -mod=vendor -v ./pkg/util/...`
+- Run with race detector: `go test -mod=vendor -race -count=1 -v ./pkg/util` (also enforced by `SKIP_VAR=true make unit-test`)
 - Run full unit suite: `make unit-test`

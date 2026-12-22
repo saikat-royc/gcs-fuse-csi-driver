@@ -32,7 +32,7 @@ limitations under the License.
 ## Build, Test & Verify Commands
 - Pass `SKIP_VAR=true` for local non-cluster `verify`/`unit-test`/`sanity-test` runs to skip parse-time `kubectl`, `gcloud`, and `docker buildx` calls (`Makefile:73-157`). Do **not** pass `SKIP_VAR=true` when building named binaries: `Makefile:125-132` (`LDFLAGS` and `*_BINARY` names) sits inside the same guard, so `SKIP_VAR=true make all` compiles all 4 entry points into `bin/main` (each overwriting the previous) without `-X main.version`/`-s -w` stamping.
 - Build binaries: `make all` (or `make driver`, `make sidecar-mounter`, `make webhook`, `make metadata-prefetch`, `make build-e2e-test`).
-- Unit tests: `SKIP_VAR=true make unit-test` (runs `go test -v -mod=vendor -timeout 30s -cover` on `pkg/...` packages with test files to avoid Go 1.25 covdata issue `#75031`, then `cd test && go test -mod=readonly -v -timeout 30s -cover ./e2e/utils/`).
+- Unit tests: `SKIP_VAR=true make unit-test` (runs `go test -v -mod=vendor -timeout 30s -cover` on `pkg/...` packages with test files to avoid Go 1.25 covdata issue `#75031`, runs `go test -v -mod=vendor -race -timeout 30s -count=1 ./pkg/util`, then `cd test && go test -mod=readonly -v -timeout 30s -cover ./e2e/utils/`).
 - Sanity tests: `SKIP_VAR=true make sanity-test` (`cd test && go test -mod=readonly -v -timeout 30s "./sanity/" -run TestSanity`).
 - Single package: `go test -mod=vendor -v ./pkg/<pkg>/...`.
 - Verify suite (CI & Prow): `SKIP_VAR=true make verify` (runs `verify-boilerplate.sh`, `verify-gofmt.sh`, `verify-govet.sh`, Python unit tests for `verify-{oss-hygiene,layers,escape-hatches}.py`, blocking `verify-oss-hygiene.py`, `verify-layers.py`, and `verify-escape-hatches.py`, advisory `verify-readme-sync.sh`, and `verify-gomod.sh`; `verify-golint.sh` is intentionally omitted from `verify-all.sh`).
@@ -45,7 +45,8 @@ limitations under the License.
 
 | Package / Area | Unit Tests | Fuzz / `-race` Status | Layer / Hygiene Gate |
 | :--- | :--- | :--- | :--- |
-| `pkg/util`, `pkg/profiles/util` | Present | `-race` not wired in unit runner `(not enforced)` | Pure leaf (`verify-layers.py`) |
+| `pkg/util` | Present | `-race` enforced in `unit-test`; fuzzing absent `(not enforced)` | Pure leaf (`verify-layers.py`) |
+| `pkg/profiles/util` | Present | `-race` not wired in unit runner `(not enforced)` | Pure leaf (`verify-layers.py`) |
 | `pkg/util/goclientobjectcommands`, `pkg/cloud_provider/metadata` | Absent `(not enforced)` | `-race` not wired in unit runner `(not enforced)` | Pure leaf (`verify-layers.py`) |
 | `pkg/webhook` | Present | Fuzzing absent `(not enforced)` | Isolated (`verify-layers.py`) |
 | `cmd/webhook`, `cmd/csi_driver`, `cmd/sidecar_mounter`, `cmd/metadata_prefetch` | Absent `(not enforced)` | `-race` not wired in unit runner `(not enforced)` | `cmd/webhook` isolated (`verify-layers.py`) |
