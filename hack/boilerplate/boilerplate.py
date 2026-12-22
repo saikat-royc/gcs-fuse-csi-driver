@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Copyright 2015 The Kubernetes Authors.
 # Copyright 2022 Google LLC
@@ -99,6 +99,9 @@ def file_passes(filename, refs, regexs):
         (data, found) = p.subn("", data, 1)
     elif extension == "sh" or extension == "py":
         p = regexs["shebang"]
+        (data, found) = p.subn("", data, 1)
+    elif extension == "md":
+        p = regexs["md_frontmatter"]
         (data, found) = p.subn("", data, 1)
 
     data = data.splitlines()
@@ -202,6 +205,8 @@ def get_regexs():
     regexs["go_build_constraints"] = re.compile(r"^(//(go:build| \+build).*\n)+\n", re.MULTILINE)
     # strip #!.* from shell scripts
     regexs["shebang"] = re.compile(r"^(#!.*\n)\n*", re.MULTILINE)
+    # strip optional leading YAML frontmatter from Markdown files (e.g., SKILL.md)
+    regexs["md_frontmatter"] = re.compile(r"^---\n.*?\n---\n+", re.DOTALL)
     return regexs
 
 def main():

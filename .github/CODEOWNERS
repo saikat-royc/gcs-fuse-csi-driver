@@ -1,0 +1,18 @@
+# Placeholder owner handle: verify exact GitHub TeamLink handles before
+# opening upstream pull requests. Security-last ordering allows narrowing the
+# bottom block to a dedicated security/TL owner team in a follow-up PR.
+
+# Build, verification, agent rules, and issue contracts
+/Makefile               @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/hack/                  @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/test/                  @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/AGENTS.md              @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/.agents/               @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/docs/issues/           @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/.github/workflows/     @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/.prow/                 @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+
+# Privileged paths, admission webhook, sidecar config, and RPC contract
+/proto/mounter/         @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/pkg/webhook/           @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers
+/pkg/sidecar_mounter/   @GoogleCloudPlatform/gke-gcsfuse-csi-maintainers

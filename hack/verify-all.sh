@@ -23,5 +23,12 @@ PKG_ROOT=$(git rev-parse --show-toplevel)
 ${PKG_ROOT}/hack/verify-boilerplate.sh
 ${PKG_ROOT}/hack/verify-gofmt.sh
 ${PKG_ROOT}/hack/verify-govet.sh
+python3 ${PKG_ROOT}/hack/test_verify_oss_hygiene.py
+python3 ${PKG_ROOT}/hack/test_verify_layers.py
+python3 ${PKG_ROOT}/hack/test_verify_escape_hatches.py
+python3 ${PKG_ROOT}/hack/verify-oss-hygiene.py --root "${PKG_ROOT}"
+python3 ${PKG_ROOT}/hack/verify-layers.py --root "${PKG_ROOT}"
+python3 ${PKG_ROOT}/hack/verify-escape-hatches.py --root "${PKG_ROOT}"
+${PKG_ROOT}/hack/verify-readme-sync.sh
 # Lint is too noisy, eg klog/v2.
 ${PKG_ROOT}/hack/verify-gomod.sh
